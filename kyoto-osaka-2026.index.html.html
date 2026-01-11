@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>❄️ 2026 日本京阪 6 天 5 夜家庭之旅</title>
+    <!-- 載入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 設定 Tailwind 配置，使用 Inter 字體並加入經典京都主題色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        // 經典配色
+                        'primary-dark': '#5D4037',     // 深寺廟棕 (Maron)
+                        'accent-vermillion': '#B71C1C', // 京都赤紅色 (Shu)
+                        'kyoto-tan': '#D2B48C',        // 按鈕色 (Tan)
+                        'background-soft': '#f9f9f9',  // 柔和淺灰背景
+                        'card-bg': '#ffffff',          // 卡片白色
+                        'heading-dark': '#3e2723',     // 深色文字
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自定義樣式，確保平滑的動畫 */
+        .day-content {
+            max-height: 0;
+            opacity: 0;
+            visibility: hidden;
+            overflow: hidden;
+            padding: 0 1.5rem; /* 確保內容區塊不會太窄 */
+            transition: max-height 0.7s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease-in-out, visibility 0.5s;
+        }
+        .day-content.active {
+            max-height: 2000px; /* 設一個足夠大的值，用於平滑展開 */
+            opacity: 1;
+            visibility: visible;
+            padding-top: 1.5rem;
+            padding-bottom: 1.5rem;
+        }
+
+        /* 圓形日期按鈕樣式 */
+        .day-selector-button {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            flex-shrink: 0; 
+        }
+
+        /* 預設/非激活狀態：Tan色底 (略微透明), 白色文字 */
+        .day-circle {
+            background-color: rgba(210, 180, 140, 0.85); /* #D2B48C 的 RGB 值 */
+            color: white; 
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2); /* 增加文字陰影提升閱讀性 */
+        }
+
+        /* 滑鼠懸停效果 (非激活狀態) */
+        .day-selector-button:hover .day-circle {
+            box-shadow: 0 0 0 4px rgba(210, 180, 140, 0.4); /* Tan色陰影 */
+            opacity: 1;
+        }
+
+        /* 激活狀態：飽和的Tan色, 帶有白色邊框以強調選中 */
+        .day-selector-button.active .day-circle {
+            background-color: var(--tw-colors-kyoto-tan); /* #D2B48C */
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15), 0 0 0 3px white; /* 白色邊框 */
+            transform: translateY(-2px);
+        }
+
+        /* 針對行程活動列表的樣式調整 */
+        .activity-item {
+            position: relative;
+            padding-left: 1.5rem;
+        }
+        .activity-item::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0.8rem;
+            /* 行程點使用京都赤紅色作為點綴 */
+            background-color: var(--tw-colors-accent-vermillion); 
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* 水平滾動條隱藏 (Mobile focus) */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+    </style>
+</head>
+<body class="bg-background-soft font-sans antialiased">
+
+    <!-- 主容器：置中並響應式寬度 -->
+    <div class="max-w-4xl mx-auto p-0 sm:p-6 lg:p-8">
+
+        <!-- 頂部標題區域 - 京都赤紅色 (accent-vermillion) -->
+        <header class="text-center mb-4 p-8 bg-accent-vermillion rounded-xl shadow-2xl">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-white mb-2 tracking-tight">
+                ❄️2026日本京阪❄️
+            </h1>
+            <p class="text-lg sm:text-xl text-white font-light">
+                6天5夜 家庭之旅
+            </p>
+        </header>
+        
+        <!-- 圓形日期選擇橫幅 (水平滾動) -->
+        <div class="bg-card-bg shadow-xl p-4 rounded-xl overflow-x-auto whitespace-nowrap scrollbar-hide">
+            <h2 class="text-xl font-bold text-heading-dark mb-4 px-2">📅 每日行程選擇：</h2>
+            <div id="date-selector" class="flex justify-start sm:justify-center space-x-4 pb-2 px-2">
+                
+                <!-- Day 1 Button -->
+                <div class="day-selector-button active" onclick="showDay(1)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 1
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/17 (六)</p>
+                </div>
+
+                <!-- Day 2 Button -->
+                <div class="day-selector-button" onclick="showDay(2)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 2
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/18 (日)</p>
+                </div>
+
+                <!-- Day 3 Button -->
+                <div class="day-selector-button" onclick="showDay(3)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 3
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/19 (一)</p>
+                </div>
+
+                <!-- Day 4 Button -->
+                <div class="day-selector-button" onclick="showDay(4)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 4
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/20 (二)</p>
+                </div>
+
+                <!-- Day 5 Button -->
+                <div class="day-selector-button" onclick="showDay(5)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 5
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/21 (三)</p>
+                </div>
+
+                <!-- Day 6 Button -->
+                <div class="day-selector-button" onclick="showDay(6)">
+                    <div class="day-circle w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center font-bold text-lg">
+                        Day 6
+                    </div>
+                    <p class="text-xs text-center mt-1 text-gray-600">01/22 (四)</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 行程詳細內容容器 -->
+        <main id="itinerary-details" class="mt-4">
+
+            <!-- Day 1 Detail Content -->
+            <div class="day-content active bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-1">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 1 | 京都：金閣寺與錦市場
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">✈️ 07:00</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">啟程 (虎航 IT210)</h3>
+                        <p class="text-sm text-gray-700 ml-9">桃園 (07:00) > 關西 (10:25)</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🚄 10:44起</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">關西機場移動</h3>
+                        <p class="text-sm text-gray-700 ml-9">轉搭 Haruka 至京都 (需先在綠色窗口/機台兌換車票)。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">📍 12:04起</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">京都車站 & 飯店 Check-in</h3>
+                        <p class="text-sm text-gray-700 ml-9">先至綠色窗口預約 Day 2 天橋立指定席。入住 THE POCKET HOTEL 京都烏丸五条。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">⛩️ 下午</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            金閣寺 (鹿苑寺) 
+                            <a href="https://www.google.com/maps/search/?api=1&query=金閣寺" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <p class="text-sm text-gray-700 ml-9">交通：步行至河原町五条公車站 > 205號公車 > 金閣寺道下車。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🛍️ 傍晚</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">四条河原町逛街</h3>
+                        <p class="text-sm text-gray-700 ml-9">🛒 **高島屋 - 任天堂 7F & 頂樓場景拍照區**</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🍜 晚餐</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            錦市場 & 寺町京極
+                            <a href="https://www.google.com/maps/search/?api=1&query=錦市場" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <div class="text-sm text-gray-700 ml-9 space-y-1 mt-1">
+                            <p class="font-medium text-heading-dark">🍽️ 美食推薦：</p>
+                            <ul class="list-disc ml-4 space-y-0.5">
+                                <li>錦一葉＆まめものとたい焼き - 鯛魚燒</li>
+                                <li>三木雞卵 - 雞蛋布丁</li>
+                                <li>京都屋台村 - 天婦羅</li>
+                                <li>京風たこ焼 - 仙貝章魚燒</li>
+                            </ul>
+                            <p class="font-medium text-heading-dark mt-2">🛒 購物：</p>
+                            <p>3coins (寺町京極街)</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Day 2 Detail Content -->
+            <div class="day-content bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-2">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 2 | 遠征：天橋立與伊根舟屋
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🚄 07:32</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">出發：京都至天橋立</h3>
+                        <p class="text-sm text-gray-700 ml-9">京都車站搭乘 **JR 特急城崎號 #31**，轉乘 **丹後接力** 至天橋立站 (09:33)。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🚶 09:45起</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            天橋立景點群
+                            <a href="https://www.google.com/maps/search/?api=1&query=天橋立" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <p class="text-sm text-gray-700 ml-9">View Land (飛龍觀) > 智恩寺 (午餐點心)。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🚢 12:42起</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">船遊與傘松公園</h3>
+                        <!-- 新增連結 1: 天橋立觀光船班 -->
+                        <a href="https://www.tankai.jp/tw/cruise/amanohashidate-sightseeing-boat/" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="天橋立觀光船班 連結">
+                            <span class="text-sm font-medium mr-1">天橋立觀光船班</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                        <p class="text-sm text-gray-700 ml-9">觀光船至一宮碼頭 > 纜車上 **傘松公園**。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🚌 13:30/13:56</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            前往伊根舟屋
+                            <a href="https://www.google.com/maps/search/?api=1&query=伊根舟屋" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <p class="text-sm text-gray-700 ml-9">搭公車 (丹海路線) 至 **伊根日出站**。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">☕ 14:00起</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">伊根散策與咖啡</h3>
+                        <!-- 新增連結 2: 丹後海陸公車 -->
+                        <a href="https://www.tankai.jp/tw/bus/tankai-bus/" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="丹後海陸公車 連結">
+                            <span class="text-sm font-medium mr-1">丹後海陸公車</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                        <p class="text-sm text-gray-700 ml-9">伊根灣巡遊觀光船餵海鷗 > 舟屋漫遊 > **INE coffee**。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🍜 20:21</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">返回京都與晚餐</h3>
+                        <p class="text-sm text-gray-700 ml-9">天橋立 (18:09) 搭乘 **橋立號** 返京都 (20:21)。於京都車站吃拉麵。</p>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Day 3 Detail Content -->
+            <div class="day-content bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-3">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 3 | 宇治抹茶・奈良小鹿
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🍵 上午</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">宇治半日遊</h3>
+                        <p class="text-sm text-gray-700 ml-9">活動：
+                            <span class="font-medium text-heading-dark">平等院</span>
+                            <a href="https://www.google.com/maps/search/?api=1&query=平等院+宇治" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                            、品嚐抹茶 (伊藤久右衛門、中村藤吉本店等)。
+                        </p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🦌 下午</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">奈良餵小鹿</h3>
+                        <p class="text-sm text-gray-700 ml-9">轉搭市內循環巴士到「春日大社前」站。活動：**奈良公園餵小鹿**、
+                            <span class="font-medium text-heading-dark">東大寺</span>
+                            <a href="https://www.google.com/maps/search/?api=1&query=東大寺+奈良" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🌃 傍晚</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">移動至大阪住宿</h3>
+                        <p class="text-sm text-gray-700 ml-9">入住：Rest Collection Daikokucho Osaka (1/19-1/21)。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">📸 晚上</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">通天閣宵夜/拍照</h3>
+                        <p class="text-sm text-gray-700 ml-9">在通天閣附近享受大阪的夜晚。</p>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Day 4 Detail Content -->
+            <div class="day-content bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-4">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 4 | 大阪：木津市場與心齋橋
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🍣 早上</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            木津市場吃美食
+                            <a href="https://www.google.com/maps/search/?api=1&query=木津市場+大阪" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <p class="text-sm text-gray-700 ml-9">🍽️ 推薦：魚市食堂 (海膽海鮮丼飯)、木津壽司、川上商店 (鰻魚飯) 等。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🛍️ 下午</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">梅田或心齋橋逛街</h3>
+                        <p class="text-sm text-gray-700 ml-9">視市場結束時間及購物需求，選擇梅田或心齋橋地區自由逛街。</p>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Day 5 Detail Content -->
+            <div class="day-content bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-5">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 5 | 達摩祈福與最後衝刺購物
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🙏 早上</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">
+                            勝尾寺
+                            <a href="https://www.google.com/maps/search/?api=1&query=勝尾寺" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </h3>
+                        <p class="text-sm text-gray-700 ml-9">參觀遍佈達摩的「勝利寺」。</p>
+                        <p class="text-xs text-red-500 ml-9 mt-1">❗️ **交通提醒**：公車班次少，需提前查好地鐵轉乘公車的時刻表。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🛍️ 下午</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">購物補給</h3>
+                        <p class="text-sm text-gray-700 ml-9">梅田或心齋橋，進行最後的購物與伴手禮採購。</p>
+                        <!-- 新增連結：美津濃 大阪茶屋町 -->
+                        <p class="text-sm text-gray-700 ml-9 mt-1">
+                            <span class="font-medium text-heading-dark">美津濃 大阪茶屋町</span>
+                            <a href="https://maps.app.goo.gl/nyY6XgFqqyBYiGBU7?g_st=in" target="_blank" class="text-accent-vermillion hover:text-primary-dark ml-2 inline-flex items-center" aria-label="Google Map 連結">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                                </svg>
+                            </a>
+                        </p>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Day 6 Detail Content -->
+            <div class="day-content bg-card-bg rounded-xl shadow-lg border-l-8 border-accent-vermillion" id="day-content-6">
+                <h2 class="text-2xl font-extrabold text-heading-dark mb-4 px-6 border-b pb-2">
+                    Day 6 | 告別與返程
+                </h2>
+                <ul class="space-y-4 px-6">
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">🏡 早上</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">飯店退房與移動</h3>
+                        <p class="text-sm text-gray-700 ml-9">前往關西機場，建議至少提前 3 小時抵達機場。</p>
+                    </li>
+                    <li class="activity-item">
+                        <span class="text-accent-vermillion font-extrabold mr-2">✈️ 15:25</span>
+                        <h3 class="font-semibold text-lg text-heading-dark inline">搭機返台 (樂桃 MM027)</h3>
+                        <p class="text-sm text-gray-700 ml-9">關西 (15:25) > 桃園 (17:55)，旅途愉快！</p>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 底部備註 -->
+            <footer class="text-center p-6 mt-10 text-gray-500 text-sm">
+                <p>--- 2026 日本京阪家庭之旅行程表 (單一網頁版) ---</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- JavaScript 互動邏輯 -->
+    <script>
+        /**
+         * 顯示特定日期的行程內容，並更新圓形按鈕的狀態
+         * @param {number} dayNumber - 欲顯示的日期編號 (1-6)
+         */
+        function showDay(dayNumber) {
+            // 1. 關閉所有行程內容
+            document.querySelectorAll('.day-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // 2. 移除所有按鈕的 active 狀態
+            document.querySelectorAll('.day-selector-button').forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // 3. 激活選定的行程內容
+            const selectedContent = document.getElementById(`day-content-${dayNumber}`);
+            if (selectedContent) {
+                selectedContent.classList.add('active');
+            }
+
+            // 4. 激活選定的圓形按鈕
+            // nth-child(dayNumber) 選擇器用於從 1 開始計數
+            const selectedButton = document.querySelector(`#date-selector .day-selector-button:nth-child(${dayNumber})`);
+            if (selectedButton) {
+                selectedButton.classList.add('active');
+            }
+            
+            // 5. 將選定的按鈕滾動至可見區域 (尤其針對手機)
+            if (selectedButton) {
+                selectedButton.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'center' // 讓按鈕盡量置中
+                });
+            }
+        }
+
+        // 頁面加載完成後，確保 Day 1 是預設展開的
+        document.addEventListener('DOMContentLoaded', () => {
+            showDay(1);
+        });
+    </script>
+
+</body>
+</html>
