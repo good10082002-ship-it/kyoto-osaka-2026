@@ -1,0 +1,1 @@
+# kyoto-osaka-2026
